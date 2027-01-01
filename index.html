@@ -157,52 +157,18 @@ function decodeModel(){
 }
 function prepareModel(root){
  root.updateMatrixWorld(true);
- var groups={};var keep=[];
  var maxAniso=renderer.capabilities.getMaxAnisotropy();
  root.traverse(function(obj){
   if(!obj.isMesh)return;
+  obj.castShadow=true;obj.receiveShadow=true;
   var mats=Array.isArray(obj.material)?obj.material:[obj.material];
   mats.forEach(function(m){
    if(!m)return;
    if(m.map)m.map.anisotropy=Math.min(8,maxAniso);
    if(m.transparent||m.alphaTest>0){m.side=THREE.DoubleSide;m.alphaTest=Math.max(m.alphaTest||0,0.38);m.transparent=false;m.depthWrite=true;}
   });
-  if(Array.isArray(obj.material)||!THREE.BufferGeometryUtils){keep.push(obj);return;}
-  var geo=obj.geometry.clone();
-  geo.applyMatrix4(obj.matrixWorld);
-  if(geo.index)geo=geo.toNonIndexed();
-  var count=geo.attributes.position.count;
-  if(!geo.attributes.normal)geo.computeVertexNormals();
-  if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(count*2),2));
-  if(!geo.attributes.color){
-   var colors=new Float32Array(count*3);
-   for(var i=0;i<count*3;i++)colors[i]=1;
-   geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
-  }else if(geo.attributes.color.itemSize===4){
-   var src=geo.attributes.color.array;var rgb=new Float32Array(count*3);
-   for(var k=0;k<count;k++){rgb[k*3]=src[k*4];rgb[k*3+1]=src[k*4+1];rgb[k*3+2]=src[k*4+2];}
-   geo.setAttribute('color',new THREE.BufferAttribute(rgb,3));
-  }
-  Object.keys(geo.attributes).forEach(function(name){
-   if(name!=='position'&&name!=='normal'&&name!=='uv'&&name!=='color')geo.deleteAttribute(name);
-  });
-  var key=obj.material.uuid;
-  if(!groups[key])groups[key]={material:obj.material,geos:[],meshes:[]};
-  groups[key].geos.push(geo);groups[key].meshes.push(obj);
  });
- var model=new THREE.Group();
- Object.keys(groups).forEach(function(key){
-  var g=groups[key];var merged=null;
-  try{merged=THREE.BufferGeometryUtils.mergeGeometries(g.geos,false);}catch(e){merged=null;}
-  if(merged){
-   var mesh=new THREE.Mesh(merged,g.material);
-   mesh.castShadow=true;mesh.receiveShadow=true;model.add(mesh);
-  }else{
-   g.meshes.forEach(function(m){keep.push(m);});
-  }
- });
- keep.forEach(function(obj){obj.castShadow=true;obj.receiveShadow=true;model.add(obj);});
- return model;
+ return root;
 }
 function loadSky(done){
  var data=window.HUIZE_PARK_SKY_DATA_URI;
